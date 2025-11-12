@@ -1,0 +1,17 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "java.project.sourcePaths": [
+      "sdk/src/main/java",
+      "javafx-sample/src/main/java"
+    ],
+    "java.project.outputPath": "build/classes"
+  },
+  "extensions": {
+    "recommendations": ["vscjava.vscode-java-pack", "redhat.java"]
+  }
+}

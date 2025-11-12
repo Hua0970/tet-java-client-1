@@ -1,0 +1,14 @@
+{
+  "java.project.sourcePaths": [
+    "sdk/src/main/java",
+    "javafx-sample/src/main/java"
+  ],
+  "java.project.outputPath": "build/classes",
+  "java.project.referencedLibraries": ["lib/**/*.jar", "gradle/wrapper/*.jar"],
+  "java.compile.nullAnalysis.mode": "disabled",
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.project.resourceFilters": ["node_modules", ".git"],
+  "java.errors.incompleteClasspath.severity": "warning",
+  "java.sources.organizeImports.starThreshold": 99,
+  "java.sources.organizeImports.staticStarThreshold": 99
+}

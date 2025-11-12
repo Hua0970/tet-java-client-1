@@ -1,0 +1,315 @@
+package com.theeyetribe.javafx;
+
+import com.theeyetribe.clientsdk.GazeManager;
+import com.theeyetribe.clientsdk.IGazeListener;
+import com.theeyetribe.clientsdk.data.GazeData;
+import com.theeyetribe.clientsdk.data.Point2D;
+import com.theeyetribe.javafx.scenes.SceneController;
+import com.theeyetribe.javafx.utils.GazeFrameCache;
+import javafx.animation.AnimationTimer;
+import javafx.application.Application;
+import javafx.event.EventHandler;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.stage.Screen;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+
+import java.util.ResourceBundle;
+
+/**
+ * Main application class of program
+ */
+public class Main extends Application implements IGazeListener
+{
+    private SceneController mCurrentController;
+    private MouseSimulator mouseSimulator;
+    private AnimationTimer simulationTimer;
+
+    private Stage mStage;
+    private Scene mScene;
+    private Screen mScreen;
+
+    // 模擬模式開關 - 設為 true 使用滑鼠模擬，false 使用真實眼動儀
+    private boolean useMouseSimulation = true;
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+
+    @Override
+    public void start(Stage primaryStage) throws Exception
+    {
+        mStage = primaryStage;
+        mStage.initStyle(StageStyle.UNDECORATED);
+
+        mScreen = Screen.getPrimary();
+
+        loadMainScene();
+
+        //initial placement of window, center bottom. Ensures best calibration for large screens
+        javafx.geometry.Rectangle2D bounds = mScreen.getVisualBounds();
+        if(mScene.getWidth() < bounds.getWidth() && mScene.getHeight() < bounds.getHeight())
+        {
+            mStage.setX((bounds.getWidth() - mScene.getWidth()) * .5f);
+            mStage.setY(bounds.getHeight() - mScene.getHeight());
+        }
+        else
+        {
+            //if screen bounds smaller than stage, shrink stage
+            if(mScene.getWidth() > bounds.getWidth())
+            {
+                mStage.setWidth(bounds.getWidth());
+            }
+            if(mScene.getHeight() > bounds.getHeight())
+            {
+                mStage.setHeight(bounds.getHeight());
+            }
+        }
+
+        // 根據模式選擇使用真實眼動儀或滑鼠模擬
+        if (useMouseSimulation) {
+            System.out.println("使用滑鼠模擬模式 - 移動滑鼠來模擬眼動");
+            setupMouseSimulation();
+        } else {
+            System.out.println("使用真實眼動儀模式");
+            GazeManager.getInstance().addGazeListener(this);
+            GazeManager.getInstance().activateAsync();
+        }
+    }
+
+    @Override
+    public void stop() throws Exception
+    {
+        if(null != mCurrentController)
+            mCurrentController.onStop();
+
+        // 清理資源
+        if (useMouseSimulation) {
+            if (simulationTimer != null) {
+                simulationTimer.stop();
+            }
+            if (mouseSimulator != null) {
+                mouseSimulator.setEnabled(false);
+            }
+        } else {
+            // deactivating, listener removed at part of this call
+            GazeManager.getInstance().deactivate();
+        }
+    }
+
+    public void loadMainScene() throws Exception
+    {
+        mScene = loadScene(mCurrentController, "scene_main.fxml");
+    }
+
+    public void loadCalibrationScene() throws Exception
+    {
+        mScene = loadScene(mCurrentController, "scene_calibrate.fxml");
+    }
+
+    public void loadEvaluationScene() throws Exception
+    {
+        mScene = loadScene(mCurrentController, "scene_evaluate.fxml");
+    }
+
+    public void closeProgram()
+    {
+        mStage.close();
+    }
+
+    private Scene loadScene(SceneController current, String newScene) throws Exception
+    {
+        //stop old scene if any
+        if(null != current)
+            current.onStop();
+
+        //load main scene and bind controller
+        FXMLLoader loader = new FXMLLoader();
+        loader.setResources(ResourceBundle.getBundle("Bundle"));
+        loader.setLocation(getClass().getClassLoader().getResource(newScene));
+        Pane root = loader.load();
+
+        //create new scene
+        Scene scene = new Scene(root);
+        scene.addEventHandler(KeyEvent.KEY_PRESSED, t -> {
+            if (t.getCode() == KeyCode.ESCAPE) {
+                mStage.close();
+            } else if (t.getCode() == KeyCode.M) {
+                // 按 M 鍵切換滑鼠模擬模式
+                toggleMouseSimulation();
+            }
+        });
+
+        //Since we use undecorated Stage, we need to handle window drag n drop manually
+        final Point2D dragDelta = new Point2D();
+        root.setOnMousePressed(new EventHandler<MouseEvent>() {
+            @Override
+            public void handle(MouseEvent event) {
+                dragDelta.x = (float)event.getSceneX();
+                dragDelta.y = (float)event.getSceneY();
+            }
+        });
+        root.setOnMouseDragged(new EventHandler<MouseEvent>() {
+            @Override
+            public void handle(MouseEvent event) {
+                mStage.setX(event.getScreenX() - dragDelta.x);
+                mStage.setY(event.getScreenY() - dragDelta.y);
+            }
+        });
+
+        //show new scene
+        mStage.setTitle("EyeTribe JavaFX");
+        mStage.setScene(scene);
+        mStage.show();
+
+        //start scene once shown
+        mCurrentController = loader.getController();
+        mCurrentController.setMain(this);
+        mCurrentController.onStart();
+
+        return scene;
+    }
+
+    @Override
+    public void onGazeUpdate(GazeData gazeData)
+    {
+        // Update gaze cache as long as program runs
+        GazeFrameCache.getInstance().update(gazeData);
+    }
+
+    private void simulateMouseMovement(final float x, final float y) {
+        if (mouseSimulator == null) {
+            mouseSimulator = new MouseSimulator();
+        }
+
+        // 設定滑鼠模擬器的目標座標
+        mouseSimulator.setTargetPosition(x, y);
+
+        // 如果模擬器尚未啟動，則啟動它
+        if (!mouseSimulator.isRunning()) {
+            simulationTimer = new AnimationTimer() {
+                @Override
+                public void handle(long now) {
+                    mouseSimulator.update();
+                }
+            };
+            simulationTimer.start();
+            mouseSimulator.start();
+        }
+    }
+
+    private void setupMouseSimulation() {
+        mouseSimulator = new MouseSimulator(mScene);
+        mouseSimulator.setEnabled(true);
+
+        // 創建定時器來模擬眼動資料更新
+        simulationTimer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                GazeData simulatedData = mouseSimulator.createSimulatedGazeData();
+                if (simulatedData != null) {
+                    onGazeUpdate(simulatedData);
+                }
+            }
+        };
+        simulationTimer.start();
+    }
+
+    private void toggleMouseSimulation() {
+        useMouseSimulation = !useMouseSimulation;
+
+        if (useMouseSimulation) {
+            System.out.println("切換到滑鼠模擬模式 - 移動滑鼠來模擬眼動");
+            // 停止真實眼動儀
+            GazeManager.getInstance().removeGazeListener(this);
+            GazeManager.getInstance().deactivate();
+
+            // 啟動滑鼠模擬
+            if (mouseSimulator == null) {
+                setupMouseSimulation();
+            } else {
+                mouseSimulator.setEnabled(true);
+                if (simulationTimer != null) {
+                    simulationTimer.start();
+                }
+            }
+        } else {
+            System.out.println("切換到真實眼動儀模式");
+            // 停止滑鼠模擬
+            if (simulationTimer != null) {
+                simulationTimer.stop();
+            }
+            if (mouseSimulator != null) {
+                mouseSimulator.setEnabled(false);
+            }
+
+            // 啟動真實眼動儀
+            GazeManager.getInstance().addGazeListener(this);
+            GazeManager.getInstance().activateAsync();
+        }
+    }
+
+    private class MouseSimulator extends Thread {
+        private float targetX;
+        private float targetY;
+        private boolean running = false;
+
+        public void setTargetPosition(float x, float y) {
+            this.targetX = x;
+            this.targetY = y;
+        }
+
+        public boolean isRunning() {
+            return running;
+        }
+
+        @Override
+        public void run() {
+            running = true;
+
+            // 模擬滑鼠移動的邏輯
+            while (running) {
+                // 這裡可以加入平滑移動的邏輯，目前是直接跳到目標位置
+                try {
+                    Robot robot = new Robot();
+                    PointerInfo pointerInfo = MouseInfo.getPointerInfo();
+                    Point mouseLocation = pointerInfo.getLocation();
+
+                    // 計算滑鼠當前位置與目標位置的距離
+                    double dx = targetX - mouseLocation.getX();
+                    double dy = targetY - mouseLocation.getY();
+                    double distance = Math.sqrt(dx * dx + dy * dy);
+
+                    // 如果距離很小，則認為已經到達目標位置
+                    if (distance < 1) {
+                        break;
+                    }
+
+                    // 計算下一步的滑鼠位置，這裡可以調整移動速度
+                    int stepSize = 10;
+                    int newX = (int) Math.min(targetX, mouseLocation.getX() + (dx / distance) * stepSize);
+                    int newY = (int) Math.min(targetY, mouseLocation.getY() + (dy / distance) * stepSize);
+
+                    robot.mouseMove(newX, newY);
+
+                    // 暫停一段時間以控制移動速度
+                    Thread.sleep(16); // 約60幀每秒
+                } catch (AWTException | InterruptedException e) {
+                    e.printStackTrace();
+                    running = false;
+                }
+            }
+
+            running = false;
+        }
+
+        public void stopSimulator() {
+            running = false;
+        }
+    }
+}

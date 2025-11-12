@@ -1,0 +1,21 @@
+*.class
+*.jar
+build/
+classes/
+demcopile/
+.gradle/
+.idea/
+*.iml
+.git/
+.DS_Store/
+
+# 🚀 我們添加的檔案
+.javafx-cache/
+*.command
+啟動眼動追蹤.sh
+JavaFXTest.java
+JavaFXTest.class
+run_*.sh
+
+# 嵌套的 git 倉庫
+theeyetribe/
