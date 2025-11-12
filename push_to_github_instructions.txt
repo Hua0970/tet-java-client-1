@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# 🚀 推送到 GitHub 的指令
+# 請先在 GitHub 創建倉庫，然後替換下面的 URL
+
+echo "請替換成您的 GitHub 倉庫 URL，然後運行以下指令："
+echo ""
+echo "cd /Users/chenqianhua/Downloads/tet-java-client-master"
+echo "git remote add origin https://github.com/您的用戶名/tet-java-client-fixed.git"
+echo "git branch -M main"  
+echo "git push -u origin main"
+echo ""
+echo "範例："
+echo "git remote add origin https://github.com/johndoe/tet-java-client-fixed.git"
+echo "git branch -M main"
+echo "git push -u origin main"

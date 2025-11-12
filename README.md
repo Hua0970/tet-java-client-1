@@ -1,3 +1,4 @@
+
 ![The Eye Tribe](tet_logo.png)
 
 # 🚀 **已完全修復版本** - EyeTribe Java SDK
@@ -133,4 +134,14 @@ Getting Help
 Feedback
 ----
 
-If you like using this library, please consider sending out a tweet mentioning [@TheEyeTribe](twitter.com/theeyetribe), announce your app in our [developer forum](http://theeyetribe.com/forum/), or email [support@theeyetribe.com](mailto:support@theeyetribe.com) to let us know.
+## 🤝 **支持與貢獻**
+
+如果您喜歡這個修復版本：
+- 🐦 **分享**: 在 Twitter 上提及 [@TheEyeTribe](https://twitter.com/theeyetribe)
+- 💬 **討論**: 在 [開發者論壇](http://theeyetribe.com/forum/) 發布您的應用
+- 📧 **聯繫**: 寄信到 [support@theeyetribe.com](mailto:support@theeyetribe.com)
+- ⭐ **Star**: 給這個 GitHub 倉庫一個星星！
+
+---
+
+**🎯 享受眼動追蹤開發的樂趣！**
